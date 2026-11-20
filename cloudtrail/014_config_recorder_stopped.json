@@ -2,22 +2,31 @@
   "rule_id": "014_config_recorder_stopped",
   "rule_kind": "signal",
   "created_by": "opencdr",
-  "description": "AWS Config recorder or delivery channel stopped or deleted. Removes configuration change visibility.",
+  "description": "Successful AWS Config recorder stop/deletion or delivery-channel deletion. These events need operator review; this rule does not attempt to recreate deleted configuration resources.",
   "enabled": true,
   "severity": "HIGH",
   "notify": true,
-  "response_actions": [
+  "playbook": "Inspect recorder and delivery-channel state in the event account and region. A deleted recorder or channel must be recreated from reviewed configuration; this rule does not recreate it. Review the configuration timeline gap and cross-reference CloudTrail activity. This rule only notifies for review; it performs no automatic response.",
+  "version": 4,
+  "conditions": [
     {
-      "module": "start_config_recorder",
-      "target": {
-        "recorder_name": "raw_event.detail.requestParameters.configurationRecorderName"
-      }
+      "field": "activity_name",
+      "op": "in",
+      "value": [
+        "StopConfigurationRecorder",
+        "DeleteConfigurationRecorder",
+        "DeleteDeliveryChannel"
+      ]
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "config.amazonaws.com"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
     }
   ],
-  "playbook": "Re-enable the Config recorder and delivery channel. Review the configuration timeline gap — any resource changes made while Config was off will not have been recorded. Cross-reference with CloudTrail for activity during the outage window.",
-  "version": 2,
-  "conditions": [
-    { "field": "activity_name", "op": "in", "value": ["StopConfigurationRecorder", "DeleteConfigurationRecorder", "DeleteDeliveryChannel"] },
-    { "field": "api.service", "op": "equals", "value": "config.amazonaws.com" }
-  ]
+  "response_mode": "unarmed"
 }

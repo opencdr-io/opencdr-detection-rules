@@ -2,17 +2,27 @@
   "rule_id": "015_security_hub_disabled",
   "rule_kind": "signal",
   "created_by": "opencdr",
-  "description": "AWS Security Hub disabled. Removes aggregated security findings visibility.",
+  "description": "Successful Security Hub DisableSecurityHub calls. Account and region are taken from the event; restoration and scope review remain operator actions.",
   "enabled": true,
   "severity": "HIGH",
   "notify": true,
-  "response_actions": [
-    { "module": "enable_security_hub", "target": {} }
-  ],
-  "playbook": "Re-enable Security Hub and review the principal that disabled it. Check if GuardDuty or Config were also disabled (look for correlated signals). This action combined with other defense evasion signals is a strong indicator of an active intrusion.",
-  "version": 2,
+  "playbook": "Confirm the affected account and region, review the disabling principal, and check for related GuardDuty or Config changes. Re-enable Security Hub only after the intended standards, integrations, and account scope are verified. This rule only notifies for review; it performs no automatic response.",
+  "version": 4,
   "conditions": [
-    { "field": "activity_name", "op": "equals", "value": "DisableSecurityHub" },
-    { "field": "api.service", "op": "equals", "value": "securityhub.amazonaws.com" }
-  ]
+    {
+      "field": "activity_name",
+      "op": "equals",
+      "value": "DisableSecurityHub"
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "securityhub.amazonaws.com"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    }
+  ],
+  "response_mode": "unarmed"
 }

@@ -2,20 +2,60 @@
   "rule_id": "013_guardduty_tampered",
   "rule_kind": "signal",
   "created_by": "opencdr",
-  "description": "GuardDuty detector deleted or master association removed. Disabling GuardDuty removes AWS-native threat detection.",
+  "description": "Successful GuardDuty detector deletion, member/master disassociation, or UpdateDetector calls that explicitly disable the detector. Benign detector updates are excluded; response is operator-reviewed.",
   "enabled": true,
   "severity": "CRITICAL",
   "notify": true,
-  "response_actions": [
+  "playbook": "Review detector state and account/region scope. A deleted detector or removed association may need deliberate recreation or re-enrollment; do not blindly retry an enable action. Identify the principal and correlate related defense-evasion signals. This rule only notifies for review; it performs no automatic response.",
+  "version": 4,
+  "conditions": [
     {
-      "module": "enable_guardduty_detector",
-      "target": { "detector_id": "raw_event.detail.requestParameters.detectorId" }
+      "field": "api.service",
+      "op": "equals",
+      "value": "guardduty.amazonaws.com"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "op": "any_of",
+      "value": [
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "DeleteDetector"
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "DisassociateFromMasterAccount"
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "DisassociateMembers"
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "UpdateDetector"
+          },
+          {
+            "field": "raw_event.detail.requestParameters.enable",
+            "op": "boolean_equals",
+            "value": false
+          }
+        ]
+      ]
     }
   ],
-  "playbook": "Re-enable GuardDuty immediately. Correlate the timestamp with other IAM or defense evasion signals — this is commonly part of a multi-step evasion chain. Identify the principal that made the change and treat their session as compromised.",
-  "version": 2,
-  "conditions": [
-    { "field": "activity_name", "op": "in", "value": ["DeleteDetector", "UpdateDetector", "DisassociateFromMasterAccount", "DisassociateMembers"] },
-    { "field": "api.service", "op": "equals", "value": "guardduty.amazonaws.com" }
-  ]
+  "response_mode": "unarmed"
 }

@@ -2,20 +2,77 @@
   "rule_id": "012_cloudtrail_tampered",
   "rule_kind": "signal",
   "created_by": "opencdr",
-  "description": "CloudTrail logging stopped, deleted, or updated. Attackers disable CloudTrail as a first step to hide their activity.",
+  "description": "Successful CloudTrail StopLogging or DeleteTrail calls, plus UpdateTrail changes that disable multi-region coverage, global service events, or log-file validation. Benign UpdateTrail calls are excluded; response is operator-reviewed.",
   "enabled": true,
   "severity": "CRITICAL",
   "notify": true,
-  "response_actions": [
+  "playbook": "Manually inspect the trail in the event account and region. Re-enable logging if it was stopped; a deleted trail may need to be recreated and reviewed configuration restored. Check IAM activity during any logging gap and correlate changes to Config and GuardDuty. This rule only notifies for review; it performs no automatic response.",
+  "version": 4,
+  "conditions": [
     {
-      "module": "enable_cloudtrail_logging",
-      "target": { "trail_name": "raw_event.detail.requestParameters.name" }
+      "field": "api.service",
+      "op": "equals",
+      "value": "cloudtrail.amazonaws.com"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "op": "any_of",
+      "value": [
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "StopLogging"
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "DeleteTrail"
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "UpdateTrail"
+          },
+          {
+            "field": "raw_event.detail.requestParameters.isMultiRegionTrail",
+            "op": "boolean_equals",
+            "value": false
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "UpdateTrail"
+          },
+          {
+            "field": "raw_event.detail.requestParameters.includeGlobalServiceEvents",
+            "op": "boolean_equals",
+            "value": false
+          }
+        ],
+        [
+          {
+            "field": "activity_name",
+            "op": "equals",
+            "value": "UpdateTrail"
+          },
+          {
+            "field": "raw_event.detail.requestParameters.enableLogFileValidation",
+            "op": "boolean_equals",
+            "value": false
+          }
+        ]
+      ]
     }
   ],
-  "playbook": "Re-enable CloudTrail logging immediately. Treat this as an active incident — an attacker attempting to blind your detection capability. Review all IAM activity in the window between the stop and re-enable. Check if other logging services (Config, GuardDuty) were also tampered with.",
-  "version": 2,
-  "conditions": [
-    { "field": "activity_name", "op": "in", "value": ["StopLogging", "DeleteTrail", "UpdateTrail"] },
-    { "field": "api.service", "op": "equals", "value": "cloudtrail.amazonaws.com" }
-  ]
+  "response_mode": "unarmed"
 }

@@ -2,22 +2,37 @@
   "rule_id": "019_rds_snapshot_public",
   "rule_kind": "signal",
   "created_by": "opencdr",
-  "description": "RDS snapshot attribute modified — may have been made publicly accessible, exposing a full database backup.",
+  "description": "Successful RDS DB snapshot restore permissions granted to all AWS accounts. DB cluster snapshots are out of scope for this rule.",
   "enabled": true,
   "severity": "HIGH",
   "notify": true,
-  "response_actions": [
+  "playbook": "Verify that the DB snapshot restore attribute added the exact all-accounts grant. Remove the public permission through the reviewed response workflow, assess snapshot contents, and treat confirmed exposure as a potential data breach. This rule covers DB snapshots only; DB cluster snapshots are out of scope.",
+  "version": 4,
+  "conditions": [
     {
-      "module": "revoke_rds_snapshot_public_access",
-      "target": {
-        "snapshot_id": "raw_event.detail.requestParameters.dBSnapshotIdentifier"
-      }
+      "field": "activity_name",
+      "op": "equals",
+      "value": "ModifyDBSnapshotAttribute"
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "rds.amazonaws.com"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.attributeName",
+      "op": "equals",
+      "value": "restore"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.valuesToAdd",
+      "op": "array_contains",
+      "value": "all"
     }
   ],
-  "playbook": "Check the snapshot's restore attribute in the RDS console. If 'all' was added to the restore attribute list, the snapshot is publicly accessible. Remove the public permission immediately, assess what data the snapshot contains, and treat as a data breach.",
-  "version": 2,
-  "conditions": [
-    { "field": "activity_name", "op": "equals", "value": "ModifyDBSnapshotAttribute" },
-    { "field": "api.service", "op": "equals", "value": "rds.amazonaws.com" }
-  ]
+  "response_mode": "unarmed"
 }
