@@ -1,0 +1,21 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "profile",
+  "id": "aws-standard",
+  "version": "2.0.0",
+  "title": "Standard",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "extends": "aws-essential",
+  "set_ids": [
+    "aws-identity",
+    "aws-storage-secrets"
+  ],
+  "intent": "Recommended target after telemetry and tuning gates; sensitive reads can add volume.",
+  "status": "content-ready",
+  "posture": {
+    "selection_effect": "prepare-review-only",
+    "response": "separate-explicit-effects-review",
+    "activation": "separate-authorized-release",
+    "source_modification": "forbidden-by-metadata"
+  }
+}

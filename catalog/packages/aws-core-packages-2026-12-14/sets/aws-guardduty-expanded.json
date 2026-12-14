@@ -1,0 +1,22 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "set",
+  "id": "aws-guardduty-expanded",
+  "version": "2.0.0",
+  "title": "Additional GuardDuty visibility",
+  "facet": "source",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "rule_ids": [
+    "028_guardduty_catchall"
+  ],
+  "prerequisites": [
+    "guardduty-delivery",
+    "triage-capacity"
+  ],
+  "status": "content-ready",
+  "release_gates": [
+    "compatible-owner-and-observed-telemetry",
+    "exact-version-and-dependency-review",
+    "separate-authorized-effects-and-activation-review"
+  ]
+}

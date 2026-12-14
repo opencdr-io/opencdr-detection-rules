@@ -1,0 +1,27 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "set",
+  "id": "aws-identity",
+  "version": "2.0.0",
+  "title": "Identity lifecycle and credential changes",
+  "facet": "service",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "rule_ids": [
+    "001_console_login_no_mfa",
+    "002_root_account_any_action",
+    "005_iam_user_created",
+    "006_access_key_created",
+    "007_iam_role_created",
+    "010_wildcard_inline_policy"
+  ],
+  "prerequisites": [
+    "cloudtrail-management",
+    "approved-identity-context"
+  ],
+  "status": "content-ready",
+  "release_gates": [
+    "compatible-owner-and-observed-telemetry",
+    "exact-version-and-dependency-review",
+    "separate-authorized-effects-and-activation-review"
+  ]
+}

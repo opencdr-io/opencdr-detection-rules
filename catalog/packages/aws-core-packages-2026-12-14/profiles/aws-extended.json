@@ -1,0 +1,23 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "profile",
+  "id": "aws-extended",
+  "version": "2.0.0",
+  "title": "Extended visibility",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "extends": "aws-standard",
+  "set_ids": [
+    "aws-rds",
+    "aws-dynamodb",
+    "aws-network",
+    "aws-guardduty-expanded"
+  ],
+  "intent": "Additional database/network activity and upstream finding visibility; higher telemetry and triage prerequisites. Blocked correlations and typed account-sharing are excluded.",
+  "status": "content-ready",
+  "posture": {
+    "selection_effect": "prepare-review-only",
+    "response": "separate-explicit-effects-review",
+    "activation": "separate-authorized-release",
+    "source_modification": "forbidden-by-metadata"
+  }
+}

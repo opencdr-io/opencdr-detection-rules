@@ -1,0 +1,3068 @@
+{
+  "schema_version": "2.0.0",
+  "reviewed_on": "2026-12-08",
+  "review_kind": "detection-engineering content review with local synthetic native tests; no human/QA/provider/deployment sign-off",
+  "rules": [
+    {
+      "rule_id": "001_console_login_no_mfa",
+      "version": 4,
+      "source_path": "cloudtrail/001_console_login_no_mfa.json",
+      "source_sha256": "5c8761b673805e0ba338bc2601660838e422b599099316e102bea0ec52e60ba5",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Successful IAM-user console login without MFA",
+      "attacker_behavior": "Abuse a valid IAM user session without an MFA factor; the event alone does not establish stolen credentials.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "signin.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "ConsoleLogin"
+        },
+        {
+          "field": "actor.type",
+          "op": "equals",
+          "value": "IAMUser"
+        },
+        {
+          "field": "raw_event.detail.responseElements.ConsoleLogin",
+          "op": "equals",
+          "value": "Success"
+        },
+        {
+          "field": "raw_event.detail.additionalEventData.MFAUsed",
+          "op": "equals",
+          "value": "No"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "actor.arn",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-signin-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Break-glass IAM-user sign-in, legacy users without MFA and test accounts; review approved exception, session and MFA policy.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "002_root_account_any_action",
+      "version": 4,
+      "source_path": "cloudtrail/002_root_account_any_action.json",
+      "source_sha256": "97a590af9fa1b80a9cb585c84fdf47a19f6bf9980cc8ff8c2e939276835c3a6f",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Root principal API or sign-in activity observed (any outcome)",
+      "attacker_behavior": "Use the privileged root identity; any outcome is supporting activity, not a separate compromise verdict.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "actor.type",
+          "op": "equals",
+          "value": "Root"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "unmapped-by-design",
+      "unmapped_reason": "Generic root activity/permission or opaque multi-technique finding does not defensibly establish a specific technique.",
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Any approved root maintenance or even failed root operation. Kept nonpaging to avoid duplicate root-activity alerts.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "003_root_console_login",
+      "version": 4,
+      "source_path": "cloudtrail/003_root_console_login.json",
+      "source_sha256": "3a2dd373160dc36d2a87e56190f5325cff2b18cd2c1cc43272e7396d8ce82a12",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Successful root console login observed",
+      "attacker_behavior": "Use root cloud-account credentials for console access.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "signin.amazonaws.com"
+        },
+        {
+          "field": "actor.type",
+          "op": "equals",
+          "value": "Root"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "ConsoleLogin"
+        },
+        {
+          "field": "raw_event.detail.responseElements.ConsoleLogin",
+          "op": "equals",
+          "value": "Success"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "CRITICAL",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-signin-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved root break-glass, account recovery or billing/account maintenance; root should be rare but is not always malicious.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "004_root_access_key_created",
+      "version": 5,
+      "source_path": "cloudtrail/004_root_access_key_created.json",
+      "source_sha256": "a2cc082c5ed4988c061f8080117e7bf29a7769b3bd78679e7635d21dbfa7098a",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Root access key creation accepted",
+      "attacker_behavior": "Obtain an additional long-lived root credential.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "actor.type",
+          "op": "equals",
+          "value": "Root"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "CreateAccessKey"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "CRITICAL",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Exceptional approved root-key provisioning; do not attempt IAM username-based root-key remediation.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "005_iam_user_created",
+      "version": 4,
+      "source_path": "cloudtrail/005_iam_user_created.json",
+      "source_sha256": "0bf458b1569658fe801fe5a5be05fbc873e9dcd3f5ca401a8eb1e8f82d571e31",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "IAM user creation accepted; provisioning context required",
+      "attacker_behavior": "Create an IAM identity for persistent cloud access.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "CreateUser"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.userName",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.userName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Joiner/provisioning pipelines, automation-user creation and sandbox setup.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "006_access_key_created",
+      "version": 4,
+      "source_path": "cloudtrail/006_access_key_created.json",
+      "source_sha256": "50fef9d07cab9af6b06655f8835dbb62aa2f9071dbba6e01891111cb77e3e30d",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Non-root IAM access key creation accepted",
+      "attacker_behavior": "Obtain an additional long-lived IAM access key.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "CreateAccessKey"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "actor.type",
+          "op": "exists"
+        },
+        {
+          "field": "actor.type",
+          "op": "not_equals",
+          "value": "Root"
+        },
+        {
+          "field": "actor.arn",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.userName",
+        "responseElements.accessKey.accessKeyId"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Scheduled key rotation, workload credential provisioning and break-glass recovery.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "007_iam_role_created",
+      "version": 4,
+      "source_path": "cloudtrail/007_iam_role_created.json",
+      "source_sha256": "7a69e82496628a06ff09275ac44b2e78950cca37008a4a0049f2b50e08651db8",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "IAM role creation accepted; persistence intent unproven",
+      "attacker_behavior": "Create an assumable cloud role/service identity; trust and privilege are not inferred.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "CreateRole"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.roleName",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.roleName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "IaC deployment, service onboarding and legitimate cross-account/service role creation.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "009_admin_policy_attached",
+      "version": 5,
+      "source_path": "cloudtrail/009_admin_policy_attached.json",
+      "source_sha256": "7f929c2059e5407047caca5b4679a6d1184387272544c65a8b96e1c8dc14c051",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "AWS-managed AdministratorAccess policy attachment accepted",
+      "attacker_behavior": "Add the exact AWS-managed AdministratorAccess policy to a principal or group.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "AttachUserPolicy",
+            "AttachRolePolicy",
+            "AttachGroupPolicy"
+          ]
+        },
+        {
+          "field": "raw_event.detail.requestParameters.policyArn",
+          "op": "in",
+          "value": [
+            "arn:aws:iam::aws:policy/AdministratorAccess",
+            "arn:aws-us-gov:iam::aws:policy/AdministratorAccess",
+            "arn:aws-cn:iam::aws:policy/AdministratorAccess"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "op": "any_of",
+          "value": [
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "AttachUserPolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.userName",
+                "op": "exists"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "AttachRolePolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.roleName",
+                "op": "exists"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "AttachGroupPolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.groupName",
+                "op": "exists"
+              }
+            ]
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.userName",
+        "requestParameters.roleName",
+        "requestParameters.groupName",
+        "requestParameters.policyArn"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved administrator onboarding, temporary access elevation and sandbox setup; scope exception to exact principal/policy/account.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "010_wildcard_inline_policy",
+      "version": 5,
+      "source_path": "cloudtrail/010_wildcard_inline_policy.json",
+      "source_sha256": "9d35311f88f80aafee0ae9c4585d037d83f8af3d11d2213607f4048eff0ee34f",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Inline IAM policy write accepted; wildcard or elevated permissions not established",
+      "attacker_behavior": "Change IAM inline permissions; escalation remains a hypothesis until the document is analyzed.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "iam.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "PutUserPolicy",
+            "PutRolePolicy",
+            "PutGroupPolicy"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.policyName",
+          "op": "exists"
+        },
+        {
+          "op": "any_of",
+          "value": [
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "PutUserPolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.userName",
+                "op": "exists"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "PutRolePolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.roleName",
+                "op": "exists"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "PutGroupPolicy"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.groupName",
+                "op": "exists"
+              }
+            ]
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.userName",
+        "requestParameters.roleName",
+        "requestParameters.groupName",
+        "requestParameters.policyName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Restrictive inline policy updates, permission maintenance and IaC. This is intentionally a nonpaging write signal.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "011_security_group_opened",
+      "version": 5,
+      "source_path": "cloudtrail/011_security_group_opened.json",
+      "source_sha256": "eb27e4b0ff8f9e509d96e33d5482535d8b9d0ea6c98d4b18ab77dbe07645bb65",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Security group ingress or egress authorization accepted; public access not established",
+      "attacker_behavior": "Add cloud-firewall reachability; public or malicious exposure is not established.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "ec2.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "AuthorizeSecurityGroupIngress",
+            "AuthorizeSecurityGroupEgress"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "op": "any_of",
+          "value": [
+            [
+              {
+                "field": "raw_event.detail.requestParameters.groupId",
+                "op": "exists"
+              }
+            ],
+            [
+              {
+                "field": "raw_event.detail.requestParameters.groupName",
+                "op": "exists"
+              }
+            ]
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "LOW",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.groupId",
+        "requestParameters.groupName",
+        "requestParameters.ipPermissions"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Private-network/security-group changes, approved deployment and troubleshooting, including narrow egress rules. Nonpaging.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "012_cloudtrail_tampered",
+      "version": 5,
+      "source_path": "cloudtrail/012_cloudtrail_tampered.json",
+      "source_sha256": "4e2f9763e9076c6855e80f34dff7156a9e55f7d56e4f3c57fc957417c390ea43",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "CloudTrail logging stop, deletion or explicit coverage/validation weakening accepted",
+      "attacker_behavior": "Stop, delete or weaken selected CloudTrail logging coverage/integrity.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "cloudtrail.amazonaws.com"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "op": "any_of",
+          "value": [
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "StopLogging"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "DeleteTrail"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "UpdateTrail"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.isMultiRegionTrail",
+                "op": "boolean_equals",
+                "value": false
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "UpdateTrail"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.includeGlobalServiceEvents",
+                "op": "boolean_equals",
+                "value": false
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "UpdateTrail"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.enableLogFileValidation",
+                "op": "boolean_equals",
+                "value": false
+              }
+            ]
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "CRITICAL",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.name"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved trail decommissioning or single-Region/security policy changes. Benign updates without explicit weakening do not match.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "013_guardduty_tampered",
+      "version": 5,
+      "source_path": "cloudtrail/013_guardduty_tampered.json",
+      "source_sha256": "d59c11cd691a7d91b366d92c944ea354df72d846ebbb45dc91519fe75ba8fb53",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "GuardDuty detector disabling/deletion or administrator association change accepted",
+      "attacker_behavior": "Disable a detector or reduce central GuardDuty association/visibility; disassociation does not prove detector shutdown.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "guardduty.amazonaws.com"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "op": "any_of",
+          "value": [
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "DeleteDetector"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "DisassociateFromMasterAccount"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "DisassociateMembers"
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "UpdateDetector"
+              },
+              {
+                "field": "raw_event.detail.requestParameters.enable",
+                "op": "boolean_equals",
+                "value": false
+              }
+            ],
+            [
+              {
+                "field": "activity_name",
+                "op": "equals",
+                "value": "DisassociateFromAdministratorAccount"
+              }
+            ]
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "CRITICAL",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": "core-ingestion-pattern-and-read-management-state",
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.detectorId",
+        "requestParameters.accountIds"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Organization/security account migration, detector retirement and approved member disassociation. Determine which API branch fired.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "014_config_recorder_stopped",
+      "version": 5,
+      "source_path": "cloudtrail/014_config_recorder_stopped.json",
+      "source_sha256": "ca6d9749761863fec3d9dcac02e3bf9279493c9faf0ef628636dc007b25e68af",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "AWS Config recorder or delivery-channel disruption request accepted",
+      "attacker_behavior": "Disrupt Config recording or delivery configuration.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "StopConfigurationRecorder",
+            "DeleteConfigurationRecorder",
+            "DeleteDeliveryChannel"
+          ]
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "config.amazonaws.com"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.configurationRecorderName",
+        "requestParameters.deliveryChannelName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved Config decommissioning or delivery-channel migration; verify current recording state separately.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "015_security_hub_disabled",
+      "version": 5,
+      "source_path": "cloudtrail/015_security_hub_disabled.json",
+      "source_sha256": "e1cb3b72d49dd3f76423ceae16f8f7b1b2b8237dc3ebc2ea6ec89e672d6f9a67",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Security Hub DisableSecurityHub request accepted",
+      "attacker_behavior": "Disable Security Hub in the event account/Region.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "DisableSecurityHub"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "securityhub.amazonaws.com"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved service retirement, sandbox teardown or security-account migration.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "016_secretsmanager_accessed",
+      "version": 5,
+      "source_path": "cloudtrail/016_secretsmanager_accessed.json",
+      "source_sha256": "460f8b5b87a6ffb107d7bccb2c4cf766f8db52864aed701f9cc333b686e65dae",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Secrets Manager GetSecretValue accepted; secret use or theft not established",
+      "attacker_behavior": "Read stored secret material through GetSecretValue; content and subsequent use remain unknown.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "secretsmanager.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "equals",
+          "value": "GetSecretValue"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.secretId",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-read-management-events"
+      ],
+      "known_ingestion_issue": "core-ingestion-pattern-and-read-management-state",
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.secretId"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Normal application secret retrieval, rotation jobs and approved operations. Default is a nonpaging review signal.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "017_ssm_parameter_accessed",
+      "version": 4,
+      "source_path": "cloudtrail/017_ssm_parameter_accessed.json",
+      "source_sha256": "643d5a4144eb480421346fa3845d4e3ab0a0cc7d71a992cdec383647d8f5a52c",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "SSM parameter read with decryption requested; parameter type and use unverified",
+      "attacker_behavior": "Request decrypted parameter values; credential content is not known.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "ssm.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "GetParameter",
+            "GetParameters",
+            "GetParametersByPath"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.withDecryption",
+          "op": "boolean_equals",
+          "value": true
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "LOW",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-read-management-events"
+      ],
+      "known_ingestion_issue": "core-ingestion-pattern-and-read-management-state",
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.name",
+        "requestParameters.names",
+        "requestParameters.path"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Normal application/agent configuration retrieval with decryption requested, including nonsecret String parameters. Nonpaging.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "018_s3_bucket_made_public",
+      "version": 5,
+      "source_path": "cloudtrail/018_s3_bucket_made_public.json",
+      "source_sha256": "df7261c83100b46bea738d4c5dfabc9c4614c3bb58dee2ae6ea750e3b59bb227",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "S3 bucket access-control configuration changed; public exposure not established",
+      "attacker_behavior": "Change S3 bucket access controls; public access and theft are not established.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "s3.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "PutBucketAcl",
+            "PutBucketPolicy",
+            "DeleteBucketPublicAccessBlock",
+            "DeletePublicAccessBlock"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.bucketName",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.bucketName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "unmapped-by-design",
+      "unmapped_reason": "Generic root activity/permission or opaque multi-technique finding does not defensibly establish a specific technique.",
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Private bucket policy/ACL maintenance, public-site administration and IaC. Nonpaging; no public-permission verdict.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "031_rds_snapshot_public_restore",
+      "version": 4,
+      "source_path": "cloudtrail/031_rds_snapshot_public_restore.json",
+      "source_sha256": "f47d1291664a6d79645f932297847bad8c3077ae18e77e43e80735124712df0d",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "RDS DB or cluster snapshot granted public restore permissions. Exposure does not prove data was copied.",
+      "attacker_behavior": "Grant public restore access to a snapshot as a possible transfer mechanism.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "rds.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "ModifyDBSnapshotAttribute",
+            "ModifyDBClusterSnapshotAttribute"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.attributeName",
+          "op": "equals",
+          "value": "restore"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.valuesToAdd",
+          "op": "array_contains",
+          "value": "all"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "specific-sensitive-activity",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.dBSnapshotIdentifier",
+        "requestParameters.dBClusterSnapshotIdentifier",
+        "requestParameters.valuesToAdd"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved public datasets or deliberate snapshot distribution. Private account-only sharing does not match this public-grant rule.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "033_rds_export_requested",
+      "version": 4,
+      "source_path": "cloudtrail/033_rds_export_requested.json",
+      "source_sha256": "ffd58306519a087e651f4ac923af0705fd64050393789d099cef4f330a681da9",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "RDS snapshot or cluster export to S3 requested successfully. Request acceptance does not establish export completion or external access.",
+      "attacker_behavior": "Stage an RDS snapshot export into S3; request acceptance is not completed theft.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "rds.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "StartExportTask"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.sourceArn",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.s3BucketName",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "LOW",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.sourceArn",
+        "requestParameters.s3BucketName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved analytics, DR, backups and migration exports. Tune by source, destination and principal together.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "034_dynamodb_export_requested",
+      "version": 4,
+      "source_path": "cloudtrail/034_dynamodb_export_requested.json",
+      "source_sha256": "925288f70a783dc62540695e999680ae8bbada31aefbebf41fc498fbee097d9d",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "DynamoDB point-in-time export to S3 requested successfully. Includes full and incremental exports; not proof of completed exfiltration.",
+      "attacker_behavior": "Stage a DynamoDB point-in-time export into S3; destination ownership and completion remain unknown.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "dynamodb.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "ExportTableToPointInTime"
+          ]
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.tableArn",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.s3Bucket",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "LOW",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-management-events"
+      ],
+      "known_ingestion_issue": "core-ingestion-pattern-and-read-management-state",
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.tableArn",
+        "requestParameters.s3Bucket"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved analytics, backups and data-lake export pipelines. Tune by table, bucket owner/context and principal together.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "035_dynamodb_scan_observed",
+      "version": 4,
+      "source_path": "cloudtrail/035_dynamodb_scan_observed.json",
+      "source_sha256": "09f862687a4f3faae078e286505c1cc5815a81b27d696fcc0631bfcbf9108e61",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Successful DynamoDB Scan of a named table. Low-confidence read signal for sensitive-table monitoring, not evidence of bulk bytes or data theft.",
+      "attacker_behavior": "Read a named DynamoDB table through Scan; bytes/rows returned and malicious intent are unknown.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "cloudtrail"
+        },
+        {
+          "field": "api.service",
+          "op": "equals",
+          "value": "dynamodb.amazonaws.com"
+        },
+        {
+          "field": "activity_name",
+          "op": "in",
+          "value": [
+            "Scan"
+          ]
+        },
+        {
+          "field": "raw_event.detail.eventCategory",
+          "op": "equals",
+          "value": "Data"
+        },
+        {
+          "field": "api.error_code",
+          "op": "not_exists"
+        },
+        {
+          "field": "raw_event.detail.requestParameters.tableName",
+          "op": "exists"
+        },
+        {
+          "field": "actor.arn",
+          "op": "exists"
+        },
+        {
+          "field": "raw_event.detail.eventID",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.eventTime",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.recipientAccountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.detail.awsRegion",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "LOW",
+      "confidence": "activity-review",
+      "telemetry": [
+        "cloudtrail-data-events"
+      ],
+      "known_ingestion_issue": "core-ingestion-pattern-and-read-management-state",
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "requestParameters.tableName"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": false,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "ETL, reconciliation, inventory, backup and authorized parallel Scan. Scope sensitive table and principal/session jointly; no guessed volume threshold.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "024_guardduty_iam_credential_compromise",
+      "version": 5,
+      "source_path": "guardduty/024_guardduty_iam_credential_compromise.json",
+      "source_sha256": "2e614b9f6d95cf8305209f1d43e8e65375b3bbd5b057dbd532c7633a3494c450",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "GuardDuty IAM finding indicating active credential compromise or unauthorized use (Tor/malicious-IP callers, anomalous behavior, credential exfiltration, brute-forced console logins).",
+      "attacker_behavior": "Upstream-reported potentially malicious behavior; inspect the exact finding branch and vendor evidence, without independent multi-technique claims.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "guardduty"
+        },
+        {
+          "field": "severity",
+          "op": "in",
+          "value": [
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "field": "gd_resource_type",
+          "op": "equals",
+          "value": "IAMUser"
+        },
+        {
+          "field": "activity_name",
+          "op": "matches",
+          "value": "^(UnauthorizedAccess|CredentialAccess):IAMUser/(TorIPCaller|MaliciousIPCaller(\\.Custom)?|CompromisedCredentials|InstanceCredentialExfiltration\\.(InsideAWS|OutsideAWS)|ResourceCredentialExfiltration\\.(InsideAWS|OutsideAWS)|ConsoleLoginSuccess\\.B)$"
+        },
+        {
+          "field": "raw_event.detail.id",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.updatedAt",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.accountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.region",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "upstream-reported",
+      "telemetry": [
+        "guardduty-findings"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved security tests, maintenance or workload behavior may explain an upstream finding; use exact type/resource/principal context.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "025_guardduty_ec2_backdoor_malware",
+      "version": 5,
+      "source_path": "guardduty/025_guardduty_ec2_backdoor_malware.json",
+      "source_sha256": "9714c3d499afa5de3fc3c6e1d1260579aa98b4732cd525309e7ef567f56ab9b9",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "GuardDuty EC2 finding indicating an instance is compromised: C&C/backdoor traffic, cryptocurrency mining, or Trojan activity (DNS- or VPC-flow-log-sourced). Deliberately excludes UnauthorizedAccess:EC2/* (brute-force/recon attempts, not confirmed compromise) -- isolating an instance on a mere attempt is a needless availability hit, left to the catch-all instead.",
+      "attacker_behavior": "Upstream-reported potentially malicious behavior; inspect the exact finding branch and vendor evidence, without independent multi-technique claims.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "guardduty"
+        },
+        {
+          "field": "severity",
+          "op": "in",
+          "value": [
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "field": "gd_resource_type",
+          "op": "equals",
+          "value": "EC2"
+        },
+        {
+          "field": "activity_name",
+          "op": "matches",
+          "value": "^(Backdoor|CryptoCurrency|Trojan):EC2/"
+        },
+        {
+          "field": "raw_event.detail.id",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.updatedAt",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.accountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.region",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "upstream-reported",
+      "telemetry": [
+        "guardduty-findings"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved security tests, maintenance or workload behavior may explain an upstream finding; use exact type/resource/principal context.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "026_guardduty_s3_exposure_exfiltration",
+      "version": 5,
+      "source_path": "guardduty/026_guardduty_s3_exposure_exfiltration.json",
+      "source_sha256": "bcf1f44005708201aa4cadfdf020c1d1b128e892e98ed32fe8fa305e1d8f26d5",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "GuardDuty S3 finding indicating public exposure or active exfiltration of bucket data. Excludes the Low-severity config-drift findings (AccountBlockPublicAccessDisabled/BucketBlockPublicAccessDisabled) and Discovery:S3/* (recon, not exposure/exfiltration) -- left to the catch-all instead.",
+      "attacker_behavior": "Upstream-reported potentially malicious behavior; inspect the exact finding branch and vendor evidence, without independent multi-technique claims.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "guardduty"
+        },
+        {
+          "field": "severity",
+          "op": "in",
+          "value": [
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "field": "gd_resource_type",
+          "op": "equals",
+          "value": "S3"
+        },
+        {
+          "field": "activity_name",
+          "op": "matches",
+          "value": "^(Policy|Exfiltration):S3/(BucketAnonymousAccessGranted|BucketPublicAccessGranted|AnomalousBehavior|MaliciousIPCaller)$"
+        },
+        {
+          "field": "raw_event.detail.id",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.updatedAt",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.accountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.region",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "HIGH",
+      "confidence": "upstream-reported",
+      "telemetry": [
+        "guardduty-findings"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "mapped-partial-or-supporting",
+      "unmapped_reason": null,
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved security tests, maintenance or workload behavior may explain an upstream finding; use exact type/resource/principal context.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "027_guardduty_attack_sequence",
+      "version": 4,
+      "source_path": "guardduty/027_guardduty_attack_sequence.json",
+      "source_sha256": "95913b96a9041ce3ecb3ee165dc568570a9b2390e3f0ea722eb0391e0daae91b",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "GuardDuty Attack Sequence finding -- AWS's own multi-signal correlation output, indicating an in-progress or recently-completed attack across multiple resources. Always Critical severity by GuardDuty's own design.",
+      "attacker_behavior": "Upstream-reported potentially malicious behavior; inspect the exact finding branch and vendor evidence, without independent multi-technique claims.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "guardduty"
+        },
+        {
+          "field": "severity",
+          "op": "in",
+          "value": [
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "field": "activity_name",
+          "op": "prefix",
+          "value": "AttackSequence:"
+        },
+        {
+          "field": "raw_event.detail.id",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.updatedAt",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.accountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.region",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "CRITICAL",
+      "confidence": "upstream-reported",
+      "telemetry": [
+        "guardduty-findings"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "unmapped-by-design",
+      "unmapped_reason": "Generic root activity/permission or opaque multi-technique finding does not defensibly establish a specific technique.",
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved security tests, maintenance or workload behavior may explain an upstream finding; use exact type/resource/principal context.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    },
+    {
+      "rule_id": "028_guardduty_catchall",
+      "version": 4,
+      "source_path": "guardduty/028_guardduty_catchall.json",
+      "source_sha256": "bb5a70b3cdfa8c9ee71de40b4f020f52e3749f2e6468b5121967d2b83495eaec",
+      "assessment_complete": true,
+      "quality_status": "validated-content",
+      "title": "Catch-all for GuardDuty findings at Medium/High/Critical severity not already covered by a curated rule (024-027). Visibility only, no automated response. MUST be updated whenever a new curated GuardDuty rule is added -- see 'Keeping this in sync' in docs/detection-rules.md, or the new finding type will double-fire (one signal from the curated rule, one from here).",
+      "attacker_behavior": "Upstream-reported potentially malicious behavior; inspect the exact finding branch and vendor evidence, without independent multi-technique claims.",
+      "signal_logic": [
+        {
+          "field": "source",
+          "op": "equals",
+          "value": "guardduty"
+        },
+        {
+          "field": "severity",
+          "op": "in",
+          "value": [
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "field": "activity_name",
+          "op": "not_matches",
+          "value": "^(UnauthorizedAccess|CredentialAccess):IAMUser/(TorIPCaller|MaliciousIPCaller(\\.Custom)?|CompromisedCredentials|InstanceCredentialExfiltration\\.(InsideAWS|OutsideAWS)|ResourceCredentialExfiltration\\.(InsideAWS|OutsideAWS)|ConsoleLoginSuccess\\.B)$"
+        },
+        {
+          "field": "activity_name",
+          "op": "not_matches",
+          "value": "^(Backdoor|CryptoCurrency|Trojan):EC2/"
+        },
+        {
+          "field": "activity_name",
+          "op": "not_matches",
+          "value": "^(Policy|Exfiltration):S3/(BucketAnonymousAccessGranted|BucketPublicAccessGranted|AnomalousBehavior|MaliciousIPCaller)$"
+        },
+        {
+          "field": "activity_name",
+          "op": "not_prefix",
+          "value": "AttackSequence:"
+        },
+        {
+          "field": "raw_event.detail.id",
+          "op": "matches",
+          "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+        },
+        {
+          "field": "raw_event.detail.updatedAt",
+          "op": "matches",
+          "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        {
+          "field": "raw_event.detail.accountId",
+          "op": "matches",
+          "value": "^[0-9]{12}$"
+        },
+        {
+          "field": "raw_event.region",
+          "op": "matches",
+          "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+        }
+      ],
+      "severity": "MEDIUM",
+      "confidence": "upstream-reported",
+      "telemetry": [
+        "guardduty-findings"
+      ],
+      "known_ingestion_issue": null,
+      "required_contract": "3.2.0",
+      "actor_evidence": [
+        "actor.arn and actor.user_name when present",
+        "raw_event.detail.userIdentity.accountId/sessionContext.sessionIssuer for CloudTrail",
+        "raw_event.detail.resource.accessKeyDetails for GuardDuty; principalId is not an ARN"
+      ],
+      "recipient_scope": [
+        "cloud_account_id",
+        "cloud_region",
+        "raw recipient account/event Region"
+      ],
+      "target_evidence_raw_detail_paths": [
+        "resource/operation-specific raw fields"
+      ],
+      "event_order": "Single event/finding. No sequence, event-count or bytes/volume claim.",
+      "entity_and_dedup": "Native detection-id/1 includes source/account/Region/eventID/source time/rule content and list dependencies. Retried input has same match ID; persistence conditional commits are an existing engine boundary, not proved by this catalog test alone.",
+      "delivery_and_latency": "Evaluated after actual event delivery. No end-to-end latency SLA inferred; forwarding, read/data selectors, retries and source freshness must be verified on the chosen owner.",
+      "legitimate_activity_and_tuning": "Approved provisioning, access, maintenance, exports, testing and decommissioning may match. Use reviewed customer-owned exceptions with exact principal/resource scope, reason/owner/expiry; do not blanket-suppress a service or role.",
+      "exclusions": "Failed calls rejected for outcome-based signals.002 intentionally retains any root outcome; Context templates intentionally include failed attempts. Exact field/missing-data cases are exercised in native fixtures.",
+      "blind_spots": [
+        "Only declared APIs/fields/branches are covered, not the full ATT&CK technique.",
+        "Raw event must retain actor/session, source IP/user agent, target, event ID/time and recipient scope. Missing values remain unknown; no source timestamp or resource state is invented.",
+        "CloudTrail data/control APIs do not expose arbitrary RDS SQL or completed export/theft bytes.",
+        "Core actor-account/GuardDuty ARN attribution issues are separate pending engine corrections; raw evidence is retained."
+      ],
+      "response_policy": {
+        "automatic_actions": [],
+        "notify": true,
+        "suggested": "Investigate raw evidence and approved workflows; separately authorize any containment that can disrupt access/workloads."
+      },
+      "validation_evidence": [
+        {
+          "suite": "tests/test_core_packages.py",
+          "scope": "Public package integrity checks only; original native content review is historical local evidence, not a bundled executable evaluator test."
+        }
+      ],
+      "blocking_reason": null,
+      "mapping_assessment": "unmapped-by-design",
+      "unmapped_reason": "Generic root activity/permission or opaque multi-technique finding does not defensibly establish a specific technique.",
+      "trace_field_validation": "Source ID and ISO timestamp shape required; timestamp regex is not a full calendar validator. Raw source evidence retained; no processing-time fallback accepted for empty/malformed timestamp strings.",
+      "expected_legitimate_activity": "Approved security tests, maintenance or workload behavior may explain an upstream finding; use exact type/resource/principal context.",
+      "tuning_options": [
+        "Create an explicitly reviewed native version with exact principal/session AND target/account/Region exception predicates where needed.",
+        "Record exception reason, owner and review/expiry policy outside event conditions; the current engine does not implement automatic exception expiry merely from this metadata.",
+        "Keep signal, alert notification and disruptive response decisions separate."
+      ]
+    }
+  ],
+  "historical_review": {
+    "catalog_release": "aws-catalog-2026-12-08",
+    "reviewed_core": "88699adc663165722954918879e5978c14550201",
+    "scope": "Historical local synthetic native review; the Core revision is provenance only, not a public reproduction dependency."
+  },
+  "public_integrity_validation": {
+    "suite": "tests/test_core_packages.py",
+    "scope": "Exact source pins, source identity/version/effects, recipe closure, cumulative membership and metadata integrity only. Does not exercise the evaluator, owner authorization, event delivery, notification dispatch or runtime activation."
+  }
+}

@@ -347,3 +347,7 @@ DynamoDB export requests, and DynamoDB Scan review signals. All are **disabled b
 default** with no automated responses. See [prerequisites, tuning and validation](docs/database-leakage.md)
 before enabling: DynamoDB delivery/data events need explicit setup, and version 031
 overlaps the existing 019 policy. These rules do not establish confirmed data theft.
+
+## Reviewed Core packages (separate opt-in catalog)
+
+The versioned [Core package catalog](catalog/packages/aws-core-packages-2026-12-14/README.md) offers cumulative Essential (11), Standard (20) and Extended visibility (26) signal selections. Its pinned snapshots are separate from the legacy top-level rules and require an explicit compatible owner review and activation; do not bulk-import the `catalog/` tree.

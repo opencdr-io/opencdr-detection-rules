@@ -1,0 +1,24 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "set",
+  "id": "aws-guardduty-curated",
+  "version": "2.0.0",
+  "title": "Curated GuardDuty findings",
+  "facet": "source",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "rule_ids": [
+    "024_guardduty_iam_credential_compromise",
+    "025_guardduty_ec2_backdoor_malware",
+    "026_guardduty_s3_exposure_exfiltration",
+    "027_guardduty_attack_sequence"
+  ],
+  "prerequisites": [
+    "guardduty-delivery"
+  ],
+  "status": "content-ready",
+  "release_gates": [
+    "compatible-owner-and-observed-telemetry",
+    "exact-version-and-dependency-review",
+    "separate-authorized-effects-and-activation-review"
+  ]
+}

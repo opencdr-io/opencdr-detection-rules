@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Package releases name an immutable source commit, including in PR merges.
+          fetch-depth: 0
 
       - name: Validate JSON syntax, required fields, and rule_id uniqueness
         run: |
@@ -28,7 +31,10 @@ jobs:
           # Recursive: rule files live in per-source subfolders (cloudtrail/,
           # guardduty/, correlation/, and any future source folder added the
           # same way) -- a flat glob here would silently validate zero rules.
-          paths = sorted(p for p in rule_dir.rglob("*.json") if p.name not in SKIP_FILES)
+          # Catalog releases are versioned namespaces, not legacy runtime documents.
+          # Their metadata, raw source pins and identities are validated separately below.
+          paths = sorted(p for p in rule_dir.rglob("*.json")
+                         if p.name not in SKIP_FILES and p.parts[0] != "catalog")
 
           if not paths:
               print("WARNING: no rule files found", file=sys.stderr)
@@ -110,3 +116,6 @@ jobs:
 
           print(f"All {len(paths)} rule/list document(s) passed validation.")
           EOF
+
+      - name: Validate versioned Core package catalog
+        run: python3 -m unittest discover -s tests -p test_core_packages.py -v

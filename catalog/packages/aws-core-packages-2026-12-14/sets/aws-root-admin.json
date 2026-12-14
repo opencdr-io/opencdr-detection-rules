@@ -1,0 +1,24 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "set",
+  "id": "aws-root-admin",
+  "version": "2.0.0",
+  "title": "Root and administrator activity",
+  "facet": "foundation",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "rule_ids": [
+    "003_root_console_login",
+    "004_root_access_key_created",
+    "009_admin_policy_attached"
+  ],
+  "prerequisites": [
+    "cloudtrail-management",
+    "identity-context"
+  ],
+  "status": "content-ready",
+  "release_gates": [
+    "compatible-owner-and-observed-telemetry",
+    "exact-version-and-dependency-review",
+    "separate-authorized-effects-and-activation-review"
+  ]
+}

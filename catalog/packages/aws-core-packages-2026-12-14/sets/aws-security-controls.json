@@ -1,0 +1,25 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "set",
+  "id": "aws-security-controls",
+  "version": "2.0.0",
+  "title": "Logging and security-control changes",
+  "facet": "threat",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "rule_ids": [
+    "012_cloudtrail_tampered",
+    "013_guardduty_tampered",
+    "014_config_recorder_stopped",
+    "015_security_hub_disabled"
+  ],
+  "prerequisites": [
+    "cloudtrail-management",
+    "control-state-guard-review"
+  ],
+  "status": "content-ready",
+  "release_gates": [
+    "compatible-owner-and-observed-telemetry",
+    "exact-version-and-dependency-review",
+    "separate-authorized-effects-and-activation-review"
+  ]
+}

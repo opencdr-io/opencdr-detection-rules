@@ -1,0 +1,22 @@
+{
+  "schema_version": "2.0.0",
+  "kind": "profile",
+  "id": "aws-essential",
+  "version": "2.0.0",
+  "title": "Essential",
+  "catalog_release": "aws-core-packages-2026-12-14",
+  "extends": null,
+  "set_ids": [
+    "aws-root-admin",
+    "aws-security-controls",
+    "aws-guardduty-curated"
+  ],
+  "intent": "Small sensitive-activity baseline; verify sign-in, security-tool control events and GuardDuty delivery before activation.",
+  "status": "content-ready",
+  "posture": {
+    "selection_effect": "prepare-review-only",
+    "response": "separate-explicit-effects-review",
+    "activation": "separate-authorized-release",
+    "source_modification": "forbidden-by-metadata"
+  }
+}
