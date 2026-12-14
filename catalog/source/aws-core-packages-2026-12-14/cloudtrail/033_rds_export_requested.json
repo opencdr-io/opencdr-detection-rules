@@ -1,0 +1,78 @@
+{
+  "rule_id": "033_rds_export_requested",
+  "rule_kind": "signal",
+  "created_by": "opencdr",
+  "version": 4,
+  "description": "RDS snapshot or cluster export to S3 requested successfully. Request acceptance does not establish export completion or external access.",
+  "enabled": true,
+  "severity": "LOW",
+  "notify": false,
+  "response_actions": [],
+  "playbook": "Review sourceArn, s3BucketName, s3Prefix, iamRoleArn, kmsKeyId, exportOnly and export task identifier. Compare destination ownership and prefix with approved exports. Check export task completion and S3 object access separately. Tune approved destinations and roles together; avoid suppressing a role across all destinations.",
+  "conditions": [
+    {
+      "field": "source",
+      "op": "equals",
+      "value": "cloudtrail"
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "rds.amazonaws.com"
+    },
+    {
+      "field": "activity_name",
+      "op": "in",
+      "value": [
+        "StartExportTask"
+      ]
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.sourceArn",
+      "op": "exists"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.s3BucketName",
+      "op": "exists"
+    },
+    {
+      "field": "raw_event.detail.eventID",
+      "op": "matches",
+      "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+    },
+    {
+      "field": "raw_event.detail.eventTime",
+      "op": "matches",
+      "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    {
+      "field": "raw_event.detail.recipientAccountId",
+      "op": "matches",
+      "value": "^[0-9]{12}$"
+    },
+    {
+      "field": "raw_event.detail.awsRegion",
+      "op": "matches",
+      "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+    }
+  ],
+  "tags": {
+    "cloud": [
+      "aws"
+    ],
+    "service": [
+      "rds",
+      "s3"
+    ],
+    "tactic": [],
+    "other": [
+      "data-leakage",
+      "export-initiation",
+      "destination-review"
+    ]
+  }
+}

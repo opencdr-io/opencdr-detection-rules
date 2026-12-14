@@ -1,0 +1,82 @@
+{
+  "rule_id": "031_rds_snapshot_public_restore",
+  "rule_kind": "signal",
+  "created_by": "opencdr",
+  "version": 4,
+  "description": "RDS DB or cluster snapshot granted public restore permissions. Exposure does not prove data was copied.",
+  "enabled": true,
+  "severity": "HIGH",
+  "notify": true,
+  "response_actions": [],
+  "playbook": "Verify current snapshot restore permissions and source event success. Remove public sharing only after reviewing backup and recovery dependencies. Inspect snapshot contents, sharing history and subsequent copies; do not claim confirmed theft from a permission change alone.",
+  "conditions": [
+    {
+      "field": "source",
+      "op": "equals",
+      "value": "cloudtrail"
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "rds.amazonaws.com"
+    },
+    {
+      "field": "activity_name",
+      "op": "in",
+      "value": [
+        "ModifyDBSnapshotAttribute",
+        "ModifyDBClusterSnapshotAttribute"
+      ]
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.attributeName",
+      "op": "equals",
+      "value": "restore"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.valuesToAdd",
+      "op": "array_contains",
+      "value": "all"
+    },
+    {
+      "field": "raw_event.detail.eventID",
+      "op": "matches",
+      "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+    },
+    {
+      "field": "raw_event.detail.eventTime",
+      "op": "matches",
+      "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    {
+      "field": "raw_event.detail.recipientAccountId",
+      "op": "matches",
+      "value": "^[0-9]{12}$"
+    },
+    {
+      "field": "raw_event.detail.awsRegion",
+      "op": "matches",
+      "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+    }
+  ],
+  "tags": {
+    "cloud": [
+      "aws"
+    ],
+    "service": [
+      "rds"
+    ],
+    "tactic": [
+      "TA0010"
+    ],
+    "other": [
+      "data-leakage",
+      "public-exposure",
+      "snapshot-sharing"
+    ]
+  }
+}

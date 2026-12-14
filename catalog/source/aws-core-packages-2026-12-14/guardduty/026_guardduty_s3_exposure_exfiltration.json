@@ -1,0 +1,76 @@
+{
+  "rule_id": "026_guardduty_s3_exposure_exfiltration",
+  "rule_kind": "signal",
+  "created_by": "opencdr",
+  "description": "GuardDuty S3 finding indicating public exposure or active exfiltration of bucket data. Excludes the Low-severity config-drift findings (AccountBlockPublicAccessDisabled/BucketBlockPublicAccessDisabled) and Discovery:S3/* (recon, not exposure/exfiltration) -- left to the catch-all instead.",
+  "enabled": true,
+  "severity": "HIGH",
+  "notify": true,
+  "response_actions": [],
+  "playbook": "This is a forwarded GuardDuty finding, not an independent OpenCDR behavioral analytic. Review original finding type, account/Region, affected resources, source IP and provider evidence. A principalId is not an ARN. Separately authorize any response; no automated action is attached.",
+  "version": 5,
+  "_sync_note": "If this rule's activity_name pattern changes, update 028_guardduty_catchall.json's matching not_matches condition -- see docs/detection-rules.md#keeping-this-in-sync.",
+  "conditions": [
+    {
+      "field": "source",
+      "op": "equals",
+      "value": "guardduty"
+    },
+    {
+      "field": "severity",
+      "op": "in",
+      "value": [
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ]
+    },
+    {
+      "field": "gd_resource_type",
+      "op": "equals",
+      "value": "S3"
+    },
+    {
+      "field": "activity_name",
+      "op": "matches",
+      "value": "^(Policy|Exfiltration):S3/(BucketAnonymousAccessGranted|BucketPublicAccessGranted|AnomalousBehavior|MaliciousIPCaller)$"
+    },
+    {
+      "field": "raw_event.detail.id",
+      "op": "matches",
+      "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+    },
+    {
+      "field": "raw_event.detail.updatedAt",
+      "op": "matches",
+      "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    {
+      "field": "raw_event.detail.accountId",
+      "op": "matches",
+      "value": "^[0-9]{12}$"
+    },
+    {
+      "field": "raw_event.region",
+      "op": "matches",
+      "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+    }
+  ],
+  "tags": {
+    "cloud": [
+      "aws"
+    ],
+    "service": [
+      "guardduty",
+      "s3"
+    ],
+    "tactic": [],
+    "other": [
+      "data-leakage",
+      "exfiltration-investigation",
+      "mixed-finding-family",
+      "vendor-finding",
+      "upstream-detection"
+    ]
+  }
+}

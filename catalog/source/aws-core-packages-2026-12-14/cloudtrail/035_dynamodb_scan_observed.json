@@ -1,0 +1,85 @@
+{
+  "rule_id": "035_dynamodb_scan_observed",
+  "rule_kind": "signal",
+  "created_by": "opencdr",
+  "version": 4,
+  "description": "Successful DynamoDB Scan of a named table. Low-confidence read signal for sensitive-table monitoring, not evidence of bulk bytes or data theft.",
+  "enabled": true,
+  "severity": "LOW",
+  "notify": false,
+  "response_actions": [],
+  "playbook": "Requires explicitly enabled CloudTrail DynamoDB table data events and verified forwarding. Scope to sensitive tableName values before enabling. Review actor/session, source IP, segment/totalSegments, pagination and limit. Legitimate ETL, backup and application scans are common. API call count is not rows returned or bytes transferred; correlate manually with workload context.",
+  "conditions": [
+    {
+      "field": "source",
+      "op": "equals",
+      "value": "cloudtrail"
+    },
+    {
+      "field": "api.service",
+      "op": "equals",
+      "value": "dynamodb.amazonaws.com"
+    },
+    {
+      "field": "activity_name",
+      "op": "in",
+      "value": [
+        "Scan"
+      ]
+    },
+    {
+      "field": "raw_event.detail.eventCategory",
+      "op": "equals",
+      "value": "Data"
+    },
+    {
+      "field": "api.error_code",
+      "op": "not_exists"
+    },
+    {
+      "field": "raw_event.detail.requestParameters.tableName",
+      "op": "exists"
+    },
+    {
+      "field": "actor.arn",
+      "op": "exists"
+    },
+    {
+      "field": "raw_event.detail.eventID",
+      "op": "matches",
+      "value": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$"
+    },
+    {
+      "field": "raw_event.detail.eventTime",
+      "op": "matches",
+      "value": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    {
+      "field": "raw_event.detail.recipientAccountId",
+      "op": "matches",
+      "value": "^[0-9]{12}$"
+    },
+    {
+      "field": "raw_event.detail.awsRegion",
+      "op": "matches",
+      "value": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$"
+    }
+  ],
+  "tags": {
+    "cloud": [
+      "aws"
+    ],
+    "service": [
+      "dynamodb"
+    ],
+    "tactic": [
+      "TA0009"
+    ],
+    "other": [
+      "data-leakage",
+      "data-access",
+      "scan",
+      "data-events-required"
+    ]
+  }
+}
