@@ -1,6 +1,6 @@
 # OpenCDR Detection Rules
 
-Detection rule content for [OpenCDR](https://github.com/dbnz-io/opencdr) — CloudTrail/GuardDuty
+Detection rule content for [OpenCDR](https://github.com/opencdr-io/opencdr) — CloudTrail/GuardDuty
 signal rules, cross-source correlation rules, and reference lists. This repo holds **rule
 content only**: the detection engine that parses events and evaluates these rules (normalization,
 matching, correlation windows) lives in the main OpenCDR codebase, which consumes this repo as a
@@ -97,7 +97,7 @@ triggering detection. Targets are resolved when the detection is built, not late
 The consuming Core's `GET /rules/schema` response is authoritative for module target contracts.
 The legacy single-string `response_module` field remains readable for compatibility, but new and
 catalog rules use `response_actions`. See Core's
-[Incident Response](https://github.com/dbnz-io/opencdr/blob/main/docs/incident-response.md) doc.
+[Incident Response](https://github.com/opencdr-io/opencdr/blob/main/docs/incident-response.md) doc.
 
 Rule `004_root_access_key_created` is deliberately visibility-only. The current Dredge
 `disable_access_key` implementation requires IAM's `UserName` argument, while root access keys
@@ -315,7 +315,7 @@ defense evasion, credential access, and exfiltration.
 
 ## How these rules get consumed
 
-[dbnz-io/opencdr](https://github.com/dbnz-io/opencdr) pulls this repo in as a git submodule at
+[opencdr-io/opencdr](https://github.com/opencdr-io/opencdr) pulls this repo in as a git submodule at
 `support_files/detection_rules`, pinned to a specific commit. Its rule loaders skip `lists/`, whose
 documents are instead applied through the independent `/lists` API; `scripts/test_rules_local.py` runs every rule
 here against sample events without touching AWS. Bumping the submodule pin (`git submodule update
@@ -330,7 +330,7 @@ New rules are the highest-value contribution. To add one:
    folder the same way if the rule doesn't fit an existing one), following the naming convention
    `NNN_rule_name.json` — pick the next unused number.
 2. Open a PR here with the rule and a description of the attack pattern it covers.
-3. Separately, open a companion PR to [dbnz-io/opencdr](https://github.com/dbnz-io/opencdr) adding
+3. Separately, open a companion PR to [opencdr-io/opencdr](https://github.com/opencdr-io/opencdr) adding
    a matching test event fixture under `support_files/test_events/NNN_event_name.json` and bumping
    this repo's submodule pin, so `scripts/test_rules_local.py` can actually exercise the new rule.
    This second PR is what proves the rule fires — a rule-only PR here can't be verified against the
